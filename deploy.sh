@@ -3,9 +3,32 @@ set -e
 
 # ============================================================
 #  BitDive Infrastructure — automatic deployment
-#  Usage:  bash deploy.sh [TARGET_FOLDER]
+#  Usage:  bash deploy.sh [TARGET_FOLDER] [OPTIONS]
 #  Default clones to ./bitdive-infrastructure
+#
+#  Options:
+#    --verify    Run acceptance tests after deployment
+#    --quick     Quick verify (skip slow checks)
+#    --timeout N Timeout in seconds for acceptance tests (default: 120)
 # ============================================================
+
+# Parse options
+RUN_VERIFY=false
+VERIFY_QUICK=""
+VERIFY_TIMEOUT="120"
+DEPLOY_ARGS=()
+
+for arg in "$@"; do
+  case "$arg" in
+    --verify)   RUN_VERIFY=true ;;
+    --quick)    VERIFY_QUICK="--quick" ;;
+    --timeout)  shift; VERIFY_TIMEOUT="${1:-120}" ;;
+    *)          DEPLOY_ARGS+=("$arg") ;;
+  esac
+done
+
+# Restore positional args (first non-option = TARGET_FOLDER)
+set -- "${DEPLOY_ARGS[@]+"${DEPLOY_ARGS[@]}"}"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -299,3 +322,35 @@ echo "  MinIO login     : ${USER_MINIO} / ${PASS_MINIO}"
 echo ""
 echo "  Full .env: $(pwd)/.env"
 echo "=========================================================="
+
+# ============================================================
+#  Optional: Post-deploy verification
+# ============================================================
+if [ "$RUN_VERIFY" = "true" ]; then
+  echo ""
+  info "Running post-deploy acceptance tests..."
+  echo ""
+
+  # Locate the test scripts
+  TEST_DIR="$(cd "$(dirname "$0")" && pwd)/tests"
+  if [ ! -d "$TEST_DIR" ]; then
+    # If tests/ is not next to deploy.sh, check inside the cloned repo
+    TEST_DIR="$(pwd)/../tests"
+  fi
+
+  if [ -f "$TEST_DIR/acceptance-test.sh" ]; then
+    if bash "$TEST_DIR/acceptance-test.sh" \
+        --env "$(pwd)/.env" \
+        --compose "$(pwd)/docker-compose.yml" \
+        --timeout "$VERIFY_TIMEOUT" \
+        $VERIFY_QUICK; then
+      log "Post-deploy verification PASSED"
+    else
+      warn "Post-deploy verification found issues (see above)"
+      warn "Re-run with: bash $TEST_DIR/acceptance-test.sh --env $(pwd)/.env"
+    fi
+  else
+    warn "Test scripts not found at $TEST_DIR — skipping verification"
+    warn "Run manually: bash tests/acceptance-test.sh --env $(pwd)/.env"
+  fi
+fi

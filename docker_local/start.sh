@@ -52,4 +52,26 @@ $COMPOSE ps
 echo "============================================"
 
 echo "[launcher] Streaming all service logs (Ctrl+C to stop)..."
+
+# ============================================================
+#  Optional: Post-start acceptance tests
+#  Set env VERIFY=true to enable: docker run -e VERIFY=true ...
+# ============================================================
+if [ "${VERIFY:-false}" = "true" ]; then
+  echo "[launcher] Running post-start acceptance tests..."
+  if [ -f /app/tests/acceptance-test.sh ]; then
+    if bash /app/tests/acceptance-test.sh \
+        --env /app/docker-compose/.env \
+        --compose /app/docker-compose/compose.yml \
+        --timeout "${VERIFY_TIMEOUT:-120}" \
+        ${VERIFY_QUICK:+--quick}; then
+      echo "[launcher] [OK] All acceptance tests PASSED"
+    else
+      echo "[launcher] [WARN] Some acceptance tests FAILED — see above for details"
+    fi
+  else
+    echo "[launcher] [WARN] Test scripts not found at /app/tests/"
+  fi
+fi
+
 $COMPOSE logs --follow --tail 50

@@ -167,3 +167,42 @@ After all steps are completed, the services are available at:
 - **Keycloak**: https://localhost/keyCloak
 - **MinIO Console**: https://localhost/minio
 - **PostgreSQL**: localhost:5432
+
+## Step 6: Verify deployment (acceptance tests)
+
+Run the acceptance test suite to confirm all services are healthy and correctly configured:
+
+```bash
+bash tests/run-tests.sh --env docker-compose/.env --compose docker-compose/docker-compose.yml
+```
+
+Or use the `--verify` flag when deploying:
+
+```bash
+bash deploy.sh --verify
+```
+
+For Docker-in-Docker deployment, enable verification via environment variable:
+
+```bash
+docker run -e VERIFY=true -p 443:443 bitdive-local
+```
+
+### Test suites
+
+| Script | Purpose | Requires running deployment? |
+|---|---|---|
+| `tests/regression-test.sh` | Validates compose file, .env, nginx config, cert chains, init ordering | No |
+| `tests/acceptance-test.sh` | Checks live services: Vault, DBs, MinIO, Keycloak, Nginx routes | Yes |
+| `tests/run-tests.sh` | Runs both in sequence | Depends on flags |
+
+### Common failure categories
+
+| Tag | Meaning | Fix |
+|---|---|---|
+| `INIT_TIMING` | Service not finished initializing | Wait longer, re-run tests, check container logs |
+| `CONFIG_MISMATCH` | .env doesn't match running container env | Restart affected containers |
+| `CERT_DOMAIN` | Certificate/domain/TLS issue | Re-run vault-init.sh or check SERVER_NAME |
+| `IMPORT_INCOMPLETE` | Data import or migration not done | Check init container exit codes and logs |
+| `AUTH_FAILED` | Credential mismatch | Verify .env passwords match service config |
+| `SCHEMA_MISSING` | DB migration not applied | Check Liquibase init containers |

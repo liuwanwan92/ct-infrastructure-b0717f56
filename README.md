@@ -256,3 +256,26 @@ docker-compose restart nginx
 ```
 
 After restarting, MinIO console will be available at: [https://localhost/minio](https://localhost/minio)
+
+## Acceptance & Regression Tests
+
+A comprehensive test suite validates the entire deployment — from config files to live service health:
+
+```bash
+# Full test run (regression + acceptance)
+bash tests/run-tests.sh
+
+# Config validation only (no running deployment needed)
+bash tests/regression-test.sh
+
+# Live service checks only
+bash tests/acceptance-test.sh --env docker-compose/.env
+
+# Quick check after deploy (skip slow LLM checks)
+bash deploy.sh --verify --quick
+
+# Docker-in-Docker mode (enable via env var)
+docker run -e VERIFY=true -p 443:443 bitdive-local
+```
+
+Tests are idempotent — re-running them will not modify or pollute the environment.

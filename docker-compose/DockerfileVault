@@ -1,0 +1,22 @@
+# DockerfileVault
+
+FROM vault:1.13.3
+
+RUN apk add --no-cache jq curl openssl netcat-openbsd yq bash openjdk11 gettext dos2unix
+
+RUN mkdir -p /vault/config /vault/scripts /vault/ssl
+
+COPY ./configVault/config.hcl /vault/config/config.hcl
+COPY ./scripts/vault-init.sh /vault/scripts/
+COPY ./scripts/custom-entrypoint.sh /vault/custom-entrypoint.sh
+COPY ./scripts/certificates-config.yaml.template /vault/scripts/certificates-config.yaml.template
+
+RUN dos2unix /vault/custom-entrypoint.sh \
+    && dos2unix /vault/scripts/vault-init.sh
+
+RUN chmod +x /vault/custom-entrypoint.sh \
+    && chmod +x /vault/scripts/*.sh
+
+RUN ls -l /vault/
+
+ENTRYPOINT ["/vault/custom-entrypoint.sh"]

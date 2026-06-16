@@ -1,0 +1,15 @@
+<yandex>
+    <logger>
+        <level>none</level> <!-- completely disables logs -->
+        <log>/dev/null</log>
+        <errorlog>/dev/null</errorlog>
+    </logger>
+
+    <!-- Disable internal system logs -->
+    <query_log remove="remove"/>
+    <query_thread_log remove="remove"/>
+    <trace_log remove="remove"/>
+    <part_log remove="remove"/>
+    <metric_log remove="remove"/>
+    <text_log remove="remove"/>
+</yandex>
